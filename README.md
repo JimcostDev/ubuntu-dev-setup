@@ -59,7 +59,6 @@ La estructura general del proyecto está organizada por módulos.
     ├── 08-flutter/
     ├── 09-mongodb-compass/
     ├── 10-insomnia/
-    ├── 11-antigravity/
     ├── 12-obs/
     └── 13-gnome/
 
@@ -398,7 +397,6 @@ El setup actualmente incluye configuraciones para:
 - Flutter
 - MongoDB Compass
 - Insomnia
-- Antigravity IDE y CLI
 - OBS Studio
 - GNOME y Atajos de teclado
 - Configuraciones específicas del AORUS
