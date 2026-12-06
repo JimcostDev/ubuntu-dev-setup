@@ -34,7 +34,7 @@ Comprueba que:
 - La versión de GNOME Shell está disponible.
 - Nautilus está instalado.
 - GNOME Terminal está instalado.
-- GNOME System Monitor está instalado.
+- GNOME System Monitor está instalado (lo instala con `apt` si falta).
 - gnome-session-quit está disponible.
 
 No instala extensiones ni gestores adicionales.

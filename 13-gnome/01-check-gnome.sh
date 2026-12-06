@@ -93,8 +93,21 @@ main() {
     if command_exists gnome-system-monitor; then
         success "GNOME System Monitor disponible."
     else
-        error "GNOME System Monitor no está disponible."
-        verification_ok=false
+        info "GNOME System Monitor no está instalado. Instalando..."
+
+        require_command sudo
+        require_command apt
+        require_sudo
+
+        sudo apt update
+        sudo apt install -y gnome-system-monitor
+
+        if command_exists gnome-system-monitor; then
+            success "GNOME System Monitor instalado y disponible."
+        else
+            error "GNOME System Monitor no está disponible."
+            verification_ok=false
+        fi
     fi
 
     if command_exists gnome-session-quit; then
