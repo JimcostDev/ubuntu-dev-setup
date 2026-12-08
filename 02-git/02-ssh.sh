@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-set -euo pipefail
+set -Eeuo pipefail
 
 # ==========================================================
 # Paths
@@ -21,41 +21,52 @@ load_config
 # Main
 # ==========================================================
 
-step "Comprobando clave SSH"
+main() {
+    require_command ssh-keygen
+    require_command ssh
+    require_var GIT_EMAIL
 
-if [[ -f "$HOME/.ssh/id_ed25519" ]]; then
-    warning "Ya existe una clave SSH."
-else
-    info "Generando clave SSH..."
+    step "Comprobando clave SSH"
 
-    ssh-keygen \
-        -t ed25519 \
-        -C "$GIT_EMAIL" \
-        -f "$HOME/.ssh/id_ed25519" \
-        -N ""
+    mkdir -p "$HOME/.ssh"
+    chmod 700 "$HOME/.ssh"
 
-    success "Clave SSH creada correctamente."
-fi
+    if [[ -f "$HOME/.ssh/id_ed25519" ]]; then
+        warning "Ya existe una clave SSH."
+    else
+        info "Generando clave SSH..."
 
-step "Clave pública"
+        ssh-keygen \
+            -t ed25519 \
+            -C "$GIT_EMAIL" \
+            -f "$HOME/.ssh/id_ed25519" \
+            -N ""
 
-cat "$HOME/.ssh/id_ed25519.pub"
+        success "Clave SSH creada correctamente."
+    fi
 
-echo
-warning "Copia la clave anterior y añádela a GitHub."
-info "GitHub → Settings → SSH and GPG keys → New SSH key"
+    step "Clave pública"
 
-echo
-read -rp "Pulsa Enter cuando hayas añadido la clave en GitHub..."
+    cat "$HOME/.ssh/id_ed25519.pub"
 
-step "Probando conexión con GitHub"
+    echo
+    warning "Copia la clave anterior y añádela a GitHub."
+    info "GitHub → Settings → SSH and GPG keys → New SSH key"
 
-# Github returns exit code 1 even on successful authentication
-# so we must check the output instead of the exit code.
-if ssh -T git@github.com 2>&1 | grep -q "successfully authenticated"; then
-    success "Conexión a GitHub verificada."
-else
-    warning "No se pudo verificar la conexión con GitHub. Comprueba que la clave pública esté añadida en GitHub."
-fi
+    echo
+    read -rp "Pulsa Enter cuando hayas añadido la clave en GitHub..."
 
-success "Configuración SSH finalizada."
+    step "Probando conexión con GitHub"
+
+    # GitHub returns exit code 1 even on successful authentication,
+    # so we check the output instead of the exit code.
+    if ssh -T git@github.com 2>&1 | grep -q "successfully authenticated"; then
+        success "Conexión a GitHub verificada."
+    else
+        warning "No se pudo verificar la conexión con GitHub. Comprueba que la clave pública esté añadida en GitHub."
+    fi
+
+    success "Configuración SSH finalizada."
+}
+
+main

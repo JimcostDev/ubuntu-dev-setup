@@ -21,5 +21,5 @@ __pycache__/
 *.deb
 *.tar.gz
 
-# Antigravity IDE
+# AI Agents
 .agents/

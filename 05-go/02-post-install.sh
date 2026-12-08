@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-set -euo pipefail
+set -Eeuo pipefail
 
 # ==========================================================
 # Paths
@@ -17,32 +17,39 @@ source "$PROJECT_ROOT/lib/utils.sh"
 
 load_config
 
-PROFILE="$HOME/.profile"
+# ==========================================================
+# Main
+# ==========================================================
 
-step "Configurando Go"
+main() {
+    local profile
+    profile="$(get_shell_profile)"
 
-mkdir -p "$HOME/go"/{bin,pkg,src}
+    step "Configurando Go"
 
-append_line_if_missing "" "$PROFILE"
-append_line_if_missing "# Go" "$PROFILE"
-append_line_if_missing "export GOROOT=/usr/local/go" "$PROFILE"
-append_line_if_missing "export GOPATH=\$HOME/go" "$PROFILE"
-append_line_if_missing "export PATH=\$PATH:\$GOROOT/bin:\$GOPATH/bin" "$PROFILE"
+    mkdir -p "$HOME/go"/{bin,pkg,src}
 
-success "Variables de entorno configuradas."
+    append_line_if_missing "" "$profile"
+    append_line_if_missing "# Go" "$profile"
+    append_line_if_missing "export GOROOT=/usr/local/go" "$profile"
+    append_line_if_missing "export GOPATH=\$HOME/go" "$profile"
+    append_line_if_missing "export PATH=\$PATH:\$GOROOT/bin:\$GOPATH/bin" "$profile"
 
-echo
+    success "Variables de entorno configuradas en $profile."
 
-warning "Recarga el perfil o abre una nueva terminal."
+    echo
 
-echo
+    warning "Recarga el perfil o abre una nueva terminal."
 
-info "También puedes ejecutar:"
+    echo
 
-echo
+    info "También puedes ejecutar:"
 
-echo "source ~/.profile"
+    echo
+    echo "source $profile"
+    echo
 
-echo
+    success "Configuración completada."
+}
 
-success "Configuración completada."
+main

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-set -euo pipefail
+set -Eeuo pipefail
 
 # ==========================================================
 # Paths
@@ -21,22 +21,30 @@ load_config
 # Main
 # ==========================================================
 
-step "Instalando paquetes base"
+main() {
+    require_sudo
+    require_command apt
 
-sudo apt install -y \
-    git \
-    curl \
-    wget \
-    build-essential \
-    unzip \
-    zip \
-    ca-certificates \
-    software-properties-common \
-    apt-transport-https \
-    gnupg \
-    lsb-release \
-    tree \
-    htop \
-    vim
+    step "Instalando paquetes base"
 
-success "Paquetes base instalados correctamente."
+    sudo apt install -y \
+        git \
+        curl \
+        wget \
+        build-essential \
+        unzip \
+        zip \
+        ca-certificates \
+        software-properties-common \
+        apt-transport-https \
+        gnupg \
+        lsb-release \
+        jq \
+        tree \
+        htop \
+        vim
+
+    success "Paquetes base instalados correctamente."
+}
+
+main

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-set -euo pipefail
+set -Eeuo pipefail
 
 # ==========================================================
 # Paths
@@ -21,73 +21,85 @@ load_config
 # Main
 # ==========================================================
 
-step "Instalando Docker"
+main() {
+    require_command apt
+    require_command dpkg
 
-if command_exists docker; then
-    warning "Docker ya está instalado."
-    docker --version
-    exit 0
-fi
+    step "Instalando Docker"
 
-info "Eliminando versiones antiguas de Docker..."
-
-OLD_PACKAGES=(
-    docker.io
-    docker-doc
-    docker-compose
-    docker-compose-v2
-    podman-docker
-    containerd
-    runc
-)
-
-for pkg in "${OLD_PACKAGES[@]}"; do
-    if dpkg -s "$pkg" &>/dev/null; then
-        sudo apt remove -y "$pkg"
+    if command_exists docker; then
+        warning "Docker ya está instalado."
+        docker --version
+        return 0
     fi
-done
 
-info "Instalando dependencias..."
+    require_sudo
 
-sudo apt update
+    info "Eliminando versiones antiguas de Docker..."
 
-sudo apt install -y \
-    ca-certificates \
-    curl \
-    gnupg
+    local -a old_packages=(
+        docker.io
+        docker-doc
+        docker-compose
+        docker-compose-v2
+        podman-docker
+        containerd
+        runc
+    )
 
-info "Configurando repositorio oficial de Docker..."
+    local pkg
+    for pkg in "${old_packages[@]}"; do
+        if dpkg -s "$pkg" &>/dev/null; then
+            sudo apt remove -y "$pkg"
+        fi
+    done
 
-sudo install -m 0755 -d /etc/apt/keyrings
+    info "Instalando dependencias..."
 
-if [[ ! -f /etc/apt/keyrings/docker.gpg ]]; then
-    curl -fsSL https://download.docker.com/linux/ubuntu/gpg \
-        | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
-fi
+    sudo apt update
 
-sudo chmod a+r /etc/apt/keyrings/docker.gpg
+    sudo apt install -y \
+        ca-certificates \
+        curl \
+        gnupg
 
-echo \
-"deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" \
-| sudo tee /etc/apt/sources.list.d/docker.list >/dev/null
+    info "Configurando repositorio oficial de Docker..."
 
-sudo apt update
+    sudo install -m 0755 -d /etc/apt/keyrings
 
-info "Instalando Docker Engine..."
+    if [[ ! -f /etc/apt/keyrings/docker.gpg ]]; then
+        curl -fsSL https://download.docker.com/linux/ubuntu/gpg \
+            | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+    fi
 
-sudo apt install -y \
-    docker-ce \
-    docker-ce-cli \
-    containerd.io \
-    docker-buildx-plugin \
-    docker-compose-plugin
+    sudo chmod a+r /etc/apt/keyrings/docker.gpg
 
-info "Iniciando servicio Docker..."
+    local codename
+    codename="$(. /etc/os-release && echo "${VERSION_CODENAME}")"
 
-sudo systemctl enable docker
-sudo systemctl start docker
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu ${codename} stable" \
+        | sudo tee /etc/apt/sources.list.d/docker.list >/dev/null
 
-success "Docker instalado correctamente."
+    sudo apt update
 
-docker --version
-docker compose version
+    info "Instalando Docker Engine..."
+
+    sudo apt install -y \
+        docker-ce \
+        docker-ce-cli \
+        containerd.io \
+        docker-buildx-plugin \
+        docker-compose-plugin
+
+    info "Iniciando servicio Docker..."
+
+    sudo systemctl enable docker
+    sudo systemctl start docker
+
+    success "Docker instalado correctamente."
+
+    docker --version
+    docker compose version
+}
+
+main

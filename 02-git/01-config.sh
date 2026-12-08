@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-set -euo pipefail
+set -Eeuo pipefail
 
 # ==========================================================
 # Paths
@@ -21,20 +21,28 @@ load_config
 # Main
 # ==========================================================
 
-step "Configurando Git"
+main() {
+    require_command git
+    require_var GIT_NAME
+    require_var GIT_EMAIL
 
-git config --global user.name "$GIT_NAME"
-git config --global user.email "$GIT_EMAIL"
+    step "Configurando Git"
 
-git config --global init.defaultBranch main
-git config --global core.editor "code --wait"
-git config --global pull.rebase false
-git config --global fetch.prune true
-git config --global color.ui auto
+    git config --global user.name "$GIT_NAME"
+    git config --global user.email "$GIT_EMAIL"
 
-success "Git configurado correctamente."
+    git config --global init.defaultBranch main
+    git config --global core.editor "code --wait"
+    git config --global pull.rebase false
+    git config --global fetch.prune true
+    git config --global color.ui auto
 
-echo
-info "Configuración actual de Git:"
+    success "Git configurado correctamente."
 
-git config --global --list
+    echo
+    info "Configuración actual de Git:"
+
+    git config --global --list
+}
+
+main

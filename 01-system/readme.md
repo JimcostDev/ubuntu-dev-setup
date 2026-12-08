@@ -40,6 +40,7 @@ Incluye:
 - APT Transport HTTPS
 - GnuPG
 - LSB Release
+- jq
 - Tree
 - Htop
 - Vim
@@ -52,7 +53,7 @@ Incluye:
 
 ### 03-cleanup.sh
 
-Elimina paquetes que ya no son necesarios y limpia la caché de APT.
+Limpia la caché de APT (`apt autoclean`), revisa con `--dry-run` si existen paquetes huérfanos y pide confirmación explícita al usuario antes de ejecutar `apt autoremove` (en ejecuciones no interactivas lo omite por seguridad).
 
 ```bash
 ./03-cleanup.sh

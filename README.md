@@ -1,420 +1,195 @@
 # Ubuntu Dev Setup
 
-Configuración automatizada de un entorno de desarrollo sobre Ubuntu.
+Instalador modular en Bash para preparar una instalación limpia de Ubuntu y convertirla en un entorno de desarrollo reproducible, seguro y fácil de mantener.
 
-Este proyecto contiene scripts independientes para preparar un sistema Ubuntu desde cero con las herramientas, configuraciones y aplicaciones utilizadas para desarrollo de software.
+> **Alcance:** este proyecto está pensado exclusivamente para **instalaciones nuevas de Ubuntu** (o reconstrucción tras formateo), no como herramienta de mantenimiento periódico sobre una máquina ya configurada.
 
-La filosofía del proyecto es mantener el sistema:
+## Objetivo y filosofía
 
-- Reproducible
-- Automatizado
-- Modular
-- Fácil de mantener
-- Fácil de ejecutar nuevamente
-- Sin configuraciones innecesarias
+En lugar de repetir manualmente decenas de pasos tras instalar Ubuntu, cada área del entorno está organizada en un módulo independiente y verificable:
 
-## Objetivo
+1. Automatizar todo lo razonablemente automatizable sin introducir complejidad innecesaria.
+2. Usar repositorios y fuentes oficiales siempre que sea posible.
+3. Mantener los scripts independientes, legibles e idempotentes.
+4. Separar la configuración específica del usuario (`user.conf`) de la lógica.
+5. Comprobar requisitos antes de modificar el sistema y verificar el resultado al terminar.
+6. Evitar software innecesario: menos dependencias significa menos mantenimiento y menor superficie de ataque.
 
-El objetivo es poder instalar y configurar rápidamente un entorno de desarrollo completo después de una instalación limpia de Ubuntu.
+## Requisitos previos
 
-En lugar de ejecutar manualmente decenas de comandos, cada área del sistema está organizada en su propio módulo.
+- Ubuntu (probado en Ubuntu 24.04 LTS, arquitectura `amd64`).
+- `bash`, `git`, `sudo`, `apt`, `curl`, `python3` (incluidos en Ubuntu).
+- Conexión a Internet.
 
-Cada módulo tiene una responsabilidad concreta y puede ejecutarse de forma independiente.
-
-## Filosofía
-
-El proyecto sigue algunas reglas:
-
-1. Automatizar todo lo que sea razonablemente automatizable.
-2. Evitar configuraciones innecesarias.
-3. Utilizar paquetes oficiales de Ubuntu siempre que sea posible.
-4. Mantener los scripts independientes.
-5. Evitar duplicar configuraciones.
-6. Hacer los scripts idempotentes cuando sea posible.
-7. Comprobar las instalaciones antes de modificar el sistema.
-8. Verificar el resultado después de cada módulo.
-9. Mantener las configuraciones específicas del equipo separadas de la lógica.
-10. No instalar software solamente porque exista una alternativa más avanzada.
-
-## Estructura
-
-La estructura general del proyecto está organizada por módulos.
-
-    ubuntu-dev-setup/
-    ├── .editorconfig
-    ├── .gitignore
-    ├── README.md
-    ├── bootstrap.sh
-    ├── install.sh
-    ├── user.conf
-    ├── lib/
-    │   └── utils.sh
-    ├── 01-system/
-    ├── 02-git/
-    ├── 03-vscode/
-    ├── 04-docker/
-    ├── 05-go/
-    ├── 06-python/
-    ├── 07-node/
-    ├── 08-flutter/
-    ├── 09-mongodb-compass/
-    ├── 10-insomnia/
-    ├── 12-obs/
-    └── 13-gnome/
-
-La numeración representa el orden lógico de preparación del sistema.
-
-## Lib
-
-El directorio lib contiene funciones reutilizables utilizadas por los diferentes scripts.
-
-    lib/
-    └── utils.sh
-
-Entre otras funciones proporciona:
-
-- Mensajes informativos
-- Mensajes de éxito
-- Advertencias
-- Errores
-- Separadores de pasos
-- Comprobación de comandos
-- Carga de configuración
-
-Los módulos reutilizan estas funciones en lugar de implementar su propio sistema de salida.
-
-## Configuración
-
-Las configuraciones específicas del sistema se mantienen separadas de la lógica de los scripts.
-
-Esto permite cambiar valores como:
-
-- Nombre de usuario
-- Nombre de Git
-- Correo electrónico
-- Rutas
-- Discos
-- Directorios
-- Preferencias específicas
-
-sin modificar todos los scripts.
-
-Ejemplo de `user.conf`:
-
-```ini
-GIT_NAME="Nombre"
-GIT_EMAIL="correo@ejemplo.com"
-GO_VERSION="1.26.6"
-NODE_VERSION="lts/*"
-# ... otras variables
-```
-
-## Variables de entorno
-
-Además de la configuración almacenada en `user.conf`, algunos proyectos de desarrollo utilizan variables de entorno globales.
-
-Actualmente deben existir las siguientes variables:
-
-- `MONGO_URI`
-- `JWT_SECRET_KEY`
-
-Estas variables se configuran de forma persistente para el usuario en:
-
-    ~/.profile
-
-### Configuración
-
-Después de instalar y configurar el sistema, abrir `~/.profile` desde VS Code:
-
-    code ~/.profile
-
-Añadir al final del archivo:
+## Flujo de ejecución
 
 ```bash
-# JimcostDev development environment
+git clone <url-del-repositorio>
+cd ubuntu-dev-setup
+./bootstrap.sh
+./install.sh
+```
+
+### 1. Preparación (`bootstrap.sh`)
+
+`bootstrap.sh` prepara el repositorio antes de instalar nada:
+
+- Comprueba que se ejecuta con Bash.
+- Verifica que existen los archivos fundamentales (`lib/utils.sh`, `lib/versions.sh`, `user.conf`, `install.sh`).
+- Valida la sintaxis y variables mínimas de `user.conf`.
+- Concede permisos de ejecución (`chmod +x`) a `bootstrap.sh`, `install.sh` y a los scripts de todos los módulos.
+
+### 2. Instalación principal (`install.sh`)
+
+`install.sh` actúa únicamente como orquestador (no contiene lógica de instalación). Valida Ubuntu, dependencias y `user.conf`, ejecuta los módulos automáticos en orden e informa exactamente en qué módulo y script se detuvo si ocurre algún error.
+
+Opciones disponibles:
+
+- `./install.sh --help`: muestra la ayuda y opciones.
+- `./install.sh --list`: lista los módulos y scripts en orden de ejecución (automáticos y manuales) sin ejecutar nada.
+- `./install.sh --dry-run`: valida requisitos y `user.conf` y simula el plan de ejecución sin modificar el sistema.
+- `./install.sh`: ejecuta la instalación completa de los módulos automáticos.
+
+### 3. Ejecución modular
+
+Cada módulo puede ejecutarse de forma individual en cualquier momento:
+
+```bash
+./05-go/01-install.sh
+./05-go/02-post-install.sh
+```
+
+Los módulos interactivos o dependientes de hardware/sesión gráfica se omiten en `./install.sh` y se ejecutan manualmente:
+
+```bash
+./02-git/02-ssh.sh
+./12-obs/01-install-obs.sh
+./13-gnome/01-check-gnome.sh
+./13-gnome/02-configure-keybindings.sh
+./13-gnome/03-post-install.sh
+```
+
+## Estructura y módulos
+
+```text
+ubuntu-dev-setup/
+├── .editorconfig
+├── .gitignore
+├── README.md
+├── bootstrap.sh           # Valida repositorio, user.conf y prepara permisos +x
+├── install.sh             # Orquestador principal (--help, --list, --dry-run)
+├── user.conf              # Configuración personal y estrategia de versiones
+├── lib/
+│   ├── utils.sh           # Logging, descargas con reintentos, SHA-256 y validaciones
+│   └── versions.sh        # Resolución oficial de últimas versiones estables
+├── scripts/               # Utilidades Git globales (get_diff.py, git_cleanup_branches.py) e instalador local
+├── 01-system/             # Actualización APT, paquetes base (incl. jq) y limpieza interactiva
+├── 02-git/                # Configuración global de Git y clave SSH (manual)
+├── 03-vscode/             # Visual Studio Code desde el repositorio oficial de Microsoft
+├── 04-docker/             # Docker Engine, Compose plugin y grupo docker
+├── 05-go/                 # Go oficial (con verificación SHA-256) y PATH/GOPATH
+├── 06-python/             # python3-pip, python3-venv, python3-dev, python3-full
+├── 07-node/               # NVM (último tag estable) + Node.js LTS + Corepack
+├── 08-flutter/            # Dependencias Linux Desktop + Flutter SDK (canal stable)
+├── 09-mongodb-compass/    # MongoDB Compass (.deb oficial)
+├── 10-insomnia/           # Insomnia Core (.deb oficial)
+├── 12-obs/                # OBS Studio y restauración de perfil/escenas AORUS (manual)
+└── 13-gnome/              # GNOME System Monitor y atajos de teclado (manual, sesión gráfica)
+```
+
+### Notas sobre módulos clave
+
+- **Scripts personales de Git (`scripts/`):** `install.sh` ejecuta automáticamente `scripts/install-local-scripts.sh`, que copia `get_diff.py` y `git_cleanup_branches.py` a `~/.local/bin/` y configura los alias `gdiff`, `gclean`, `gcleanf` y `gcleanx` en `~/.bashrc` de forma idempotente (ver `scripts/README.md`).
+- **Editor principal (`03-vscode/`):** Visual Studio Code (`code`) es el único editor independiente gestionado por el proyecto. Antigravity se utiliza mediante su extensión integrada en VS Code (`google.google-antigravity`).
+- **Limpieza APT (`01-system/03-cleanup.sh`):** ejecuta `apt autoclean`, simula `apt-get --dry-run autoremove` y muestra los paquetes candidatos pidiendo confirmación explícita antes de eliminar nada (en modo no interactivo omite `autoremove`).
+- **OBS Studio (`12-obs/`):** instala OBS Studio y restaura la configuración adaptada al equipo AORUS (encoder NVIDIA NVENC, captura PipeWire y eliminación automática de credenciales heredadas).
+- **GNOME (`13-gnome/`):** verifica/instala `gnome-system-monitor` y configura únicamente los atajos necesarios, manteniendo `Super + V` con el comportamiento original de GNOME y sin gestores de portapapeles externos:
+
+| Atajo | Acción |
+|---|---|
+| `Super + E` | Archivos (`nautilus`) |
+| `Super + X` | Menú de apagado (`gnome-session-quit --power-off`) |
+| `Super + T` | Terminal (`gnome-terminal`) |
+| `Ctrl + Shift + Esc` | Monitor del sistema (`gnome-system-monitor`) |
+
+## Configuración (`user.conf`) y gestión de versiones
+
+Todas las preferencias y versiones se definen en `user.conf`:
+
+```bash
+GIT_NAME="Tu Nombre"
+GIT_EMAIL="tu@correo.com"
+
+GO_VERSION="latest"              # "latest" o versión estable fija (ej. "1.24.2")
+GO_ARCH="auto"                   # "auto" (linux-amd64 / linux-arm64) o explícita
+
+NVM_VERSION="latest"             # "latest" o tag estable (ej. "v0.40.1"); solo en instalación inicial
+NODE_VERSION="lts/*"             # Canal LTS oficial de NVM o versión fija (ej. "22")
+
+FLUTTER_CHANNEL="stable"         # Canal oficial de Flutter
+FLUTTER_INSTALL_DIR="$HOME/development/flutter"
+
+MONGODB_COMPASS_VERSION="latest" # "latest" o versión estable fija (ej. "1.49.14")
+INSOMNIA_VERSION="latest"        # "latest" o versión estable fija (ej. "13.1.0")
+```
+
+### Cómo funciona la resolución de versiones
+
+`lib/versions.sh` consulta únicamente APIs y metadatos oficiales, descarta `draft`, `prerelease`, `beta`, `alpha`, `rc` y `nightly`, y aborta el script ante errores de red o respuestas inválidas:
+
+- **Go:** consulta `https://go.dev/dl/?mode=json` (o `&include=all` para versiones fijadas) y verifica el **SHA-256 oficial** del tarball antes de extraerlo.
+- **NVM / Node.js:** resuelve el último tag estable de `nvm-sh/nvm` en GitHub Releases (evitando `master`) y usa el canal `lts/*` de NVM. **Nota:** si `~/.nvm` ya existe, el instalador la conserva intacta; `NVM_VERSION="latest"` solo se aplica durante una instalación inicial.
+- **Flutter:** clona la rama oficial `stable` de `flutter/flutter`.
+- **MongoDB Compass:** consulta releases estables `vX.Y.Z` de `mongodb-js/compass` en GitHub con asset `amd64.deb` oficial.
+- **Insomnia:** consulta releases estables `core@X.Y.Z` de `Kong/insomnia` en GitHub con asset `Insomnia.Core-X.Y.Z.deb` oficial.
+- **Paquetes APT** (`code`, `docker-ce`, `python3-*`, `obs-studio`, `gnome-system-monitor`): gestionados desde sus repositorios oficiales con `signed-by`.
+
+En cualquier herramienta con `"latest"` puedes fijar una versión estable concreta en `user.conf` para reproducibilidad estricta.
+
+## Idempotencia
+
+Los scripts están diseñados para poder re-ejecutarse sin efectos secundarios indeseados:
+
+- Comprueban si la herramienta ya está instalada antes de descargar o reinstalar (`code`, `docker`, `go`, `~/.nvm`, Flutter, `mongodb-compass`, `insomnia`, `gnome-system-monitor`).
+- Evitan duplicar líneas en `~/.profile` / `~/.zshrc` (`append_line_if_missing`, `replace_or_append`).
+- Verifican atajos de GNOME existentes antes de crear entradas nuevas.
+- No sobrescriben claves SSH ni pertenencias al grupo `docker` ya configuradas.
+
+## Seguridad y limitaciones conocidas
+
+- **Secretos fuera de Git:** nunca almacenar contraseñas, tokens, claves privadas, cookies ni variables sensibles en `README.md`, `user.conf`, scripts o commits.
+- **Credenciales heredadas en OBS:** el módulo `12-obs/` elimina credenciales antiguas antes de reutilizar configuraciones restauradas.
+- **Repositorios APT:** todos los repositorios de terceros (Microsoft VS Code, Docker) utilizan `signed-by` con keyrings dedicados.
+- **Checksums en `.deb` (limitación conocida):** ni MongoDB Compass ni Insomnia (`Kong/insomnia`) publican archivos `.sha256`/`SHA256SUMS` independientes junto a sus `.deb`. En ambos casos se descarga exclusivamente por HTTPS desde el origen oficial y se valida el paquete con `dpkg-deb --info` antes de instalarlo.
+- **Límite de GitHub API (limitación conocida):** las consultas sin autenticar a `api.github.com` (NVM, Compass e Insomnia) tienen un límite de 60 peticiones/hora por IP. Si se alcanzara el límite, basta con fijar las versiones en `user.conf`.
+
+## Reinstalación y variables de entorno personales
+
+Tras reinstalar Ubuntu desde cero y ejecutar `./install.sh`:
+
+1. Completa los pasos manuales que muestra el resumen final (`02-git/02-ssh.sh`, logout/login para el grupo `docker`, `12-obs/`, `13-gnome/`).
+2. Crea manualmente tus variables de entorno sensibles en `~/.profile` (no se guardan en `user.conf`):
+
+```bash
+# Development environment
 export MONGO_URI="mongodb+srv://<user>:<password>@<cluster>/<database>"
 export JWT_SECRET_KEY="<secret>"
 ```
 
-Los valores anteriores son únicamente ejemplos.
-
-Deben sustituirse por los valores reales utilizados por los proyectos.
-
-Después de guardar el archivo, cargar nuevamente la configuración:
+3. Recarga el perfil y verifica:
 
 ```bash
 source ~/.profile
-```
-
-### Verificación
-
-Comprobar que las variables existen:
-
-```bash
 printenv MONGO_URI
 printenv JWT_SECRET_KEY
 ```
 
-También se puede comprobar:
-
-```bash
-echo "$MONGO_URI"
-echo "$JWT_SECRET_KEY"
-```
-
-Si las variables aparecen correctamente, estarán disponibles para los procesos iniciados por el usuario.
-
-### Importante después de reinstalar Ubuntu
-
-Si se reinstala Ubuntu desde cero, recordar volver a crear estas dos variables en:
-
-    ~/.profile
-
-Crear:
-
-    MONGO_URI
-    JWT_SECRET_KEY
-
-Estas variables no forman parte de `user.conf` porque contienen información sensible.
-
-### Seguridad
-
-Los valores reales nunca deben almacenarse en este repositorio.
-
-No incluir valores reales de estas variables en:
-
-- `README.md`
-- `user.conf`
-- Scripts
-- Commits
-- Issues
-- Capturas de pantalla
-- Archivos públicos
-
-Nunca subir contraseñas, tokens, claves privadas o secretos a Git.
-
-## Módulos
-
-### System
-
-Preparación básica del sistema Ubuntu.
-
-Incluye tareas relacionadas con:
-
-- Actualizaciones
-- Paquetes básicos
-- Limpieza del sistema
-- Herramientas necesarias para desarrollo
-
-### Git
-
-Configuración de Git.
-
-Incluye:
-
-- Nombre de usuario
-- Correo electrónico
-- Rama principal
-- Editor
-- Configuración básica
-
-### SSH
-
-Configuración de claves SSH para servicios como GitHub.
-
-El script comprueba si existe una clave antes de generar una nueva.
-
-### Docker
-
-Instalación y configuración de Docker para desarrollo.
-
-### OBS
-
-Configuración de OBS Studio.
-
-Incluye:
-
-- Instalación de OBS Studio
-- Restauración de configuración
-- Perfil de OBS
-- Colección de escenas
-- Assets
-- Cámara
-- NVENC
-- Rutas adaptadas al sistema
-- Eliminación de credenciales heredadas
-
-La configuración está adaptada al hardware del AORUS.
-
-El encoder utilizado es NVIDIA NVENC.
-
-### GNOME
-
-Configuración básica del entorno GNOME.
-
-Incluye los siguientes atajos:
-
-| Atajo | Acción |
-|---|---|
-| Super + E | Archivos |
-| Super + X | Power Menu |
-| Super + T | Terminal |
-| Ctrl + Shift + Esc | Monitor del sistema |
-
-Super + V no se modifica y mantiene el comportamiento original de GNOME.
-
-No se instala ningún gestor externo de portapapeles.
-
-## Ejecución individual
-
-Cada módulo puede ejecutarse independientemente.
-
-Por ejemplo:
-
-    ./13-gnome/01-check-gnome.sh
-    ./13-gnome/02-configure-keybindings.sh
-    ./13-gnome/03-post-install.sh
-
-Esto permite instalar, comprobar o volver a ejecutar solamente una parte del setup.
-
 ## Verificación
 
-Los módulos siguen una estructura basada en:
+Cada módulo incluye scripts de comprobación (`02-post-install.sh` / `03-post-install.sh`). Para validar la estructura y configuración del repositorio sin instalar nada:
 
-1. Verificación de requisitos.
-2. Instalación o configuración.
-3. Adaptación al sistema.
-4. Validación final.
-
-Esto permite detectar rápidamente qué parte del setup ha fallado.
-
-## Idempotencia
-
-Los scripts deben intentar ser idempotentes siempre que sea posible.
-
-Ejecutar un script nuevamente no debería:
-
-- Crear configuraciones duplicadas.
-- Generar claves innecesarias.
-- Sobrescribir configuraciones válidas sin necesidad.
-- Instalar paquetes que ya están instalados.
-- Duplicar atajos de teclado.
-
-Por ejemplo, el módulo de GNOME comprueba los atajos existentes antes de crear nuevos.
-
-## Seguridad
-
-El proyecto evita almacenar credenciales directamente en el repositorio.
-
-Las configuraciones restauradas desde otros equipos deben eliminar cualquier credencial heredada que pueda comprometer la seguridad del nuevo sistema.
-
-En particular, la configuración restaurada de OBS elimina credenciales antiguas antes de utilizarla.
-
-Nunca se deben incluir en Git:
-
-- Contraseñas
-- Tokens
-- Claves privadas
-- Credenciales de servicios
-- Cookies
-- Secrets
-- Archivos personales
-
-## Requisitos
-
-El proyecto está diseñado principalmente para Ubuntu.
-
-El sistema debe disponer de:
-
-- Bash
-- Git
-- sudo
-- apt
-- herramientas básicas de GNU/Linux
-
-Algunos módulos pueden requerir herramientas adicionales.
-
-Los propios scripts deben comprobar sus dependencias antes de ejecutarse.
-
-## Instalación completa
-
-El proyecto está diseñado para poder ofrecer una instalación completa mediante un script principal.
-
-La intención es disponer de:
-
-    ./install.sh
-
-Este script actuará únicamente como orquestador.
-
-No contendrá la lógica de instalación de cada componente.
-
-Su responsabilidad será:
-
-1. Ejecutar los módulos en orden.
-2. Detener la ejecución si un módulo crítico falla.
-3. Mostrar el progreso.
-4. Mostrar un resumen final.
-
-Los módulos seguirán siendo ejecutables individualmente.
-
-## Por qué existe install.sh
-
-El proyecto tiene dos niveles de ejecución:
-
-### Ejecución modular
-
-Permite trabajar únicamente con una parte del sistema.
-
-    ./13-gnome/02-configure-keybindings.sh
-
-### Ejecución completa
-
-Permite preparar un sistema desde cero.
-
-    ./install.sh
-
-Esto proporciona simplicidad para una instalación nueva sin sacrificar la modularidad del proyecto.
-
-## Reinstalación
-
-Los scripts están diseñados para poder ejecutarse nuevamente después de una reinstalación de Ubuntu.
-
-El objetivo es que el sistema pueda volver a un estado de desarrollo funcional sin tener que recordar manualmente todos los pasos realizados anteriormente.
-
-Después de una reinstalación también se deben recuperar las variables de entorno personales descritas en la sección `Variables de entorno`.
-
-## Estado del proyecto
-
-El setup actualmente incluye configuraciones para:
-
-- Sistema Ubuntu
-- Git y SSH
-- Visual Studio Code
-- Docker
-- Go
-- Python
-- Node.js
-- Flutter
-- MongoDB Compass
-- Insomnia
-- OBS Studio
-- GNOME y Atajos de teclado
-- Configuraciones específicas del AORUS
-
-El proyecto continúa evolucionando a medida que se incorporan nuevas herramientas al entorno de desarrollo.
-
-## Principios
-
-Este proyecto no pretende instalar absolutamente todo.
-
-Pretende instalar y configurar solamente lo que realmente se necesita.
-
-Menos software innecesario significa:
-
-- Menos mantenimiento
-- Menos dependencias
-- Menos superficie de ataque
-- Menos configuraciones que mantener
-- Un sistema más limpio
-
-La prioridad es tener un entorno de desarrollo reproducible, estable y fácil de reconstruir.
+```bash
+./bootstrap.sh
+./install.sh --list
+./install.sh --dry-run
+```

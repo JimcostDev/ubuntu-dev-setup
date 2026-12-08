@@ -1,42 +1,67 @@
 #!/usr/bin/env bash
 
-set -euo pipefail
+set -Eeuo pipefail
+
+# ==========================================================
+# Paths
+# ==========================================================
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
+
+# ==========================================================
+# Load utilities and configuration
+# ==========================================================
 
 source "$PROJECT_ROOT/lib/utils.sh"
 
 load_config
 
-PROFILE="$HOME/.profile"
+# ==========================================================
+# Main
+# ==========================================================
 
-step "Configurando Node.js"
+main() {
+    local profile
+    profile="$(get_shell_profile)"
 
-append_line_if_missing "" "$PROFILE"
-append_line_if_missing "# NVM" "$PROFILE"
-append_line_if_missing 'export NVM_DIR="$HOME/.nvm"' "$PROFILE"
-append_line_if_missing '[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"' "$PROFILE"
+    step "Configurando Node.js"
 
-export NVM_DIR="$HOME/.nvm"
-# shellcheck disable=SC1091
-source "$NVM_DIR/nvm.sh"
+    append_line_if_missing "" "$profile"
+    append_line_if_missing "# NVM" "$profile"
+    append_line_if_missing 'export NVM_DIR="$HOME/.nvm"' "$profile"
+    append_line_if_missing '[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"' "$profile"
 
-corepack enable
+    export NVM_DIR="$HOME/.nvm"
 
-success "NVM configurado."
+    if [[ ! -s "$NVM_DIR/nvm.sh" ]]; then
+        error "No se encontró $NVM_DIR/nvm.sh. Ejecuta primero ./07-node/01-install.sh"
+        exit 1
+    fi
 
-echo
+    set +u
+    # shellcheck disable=SC1091
+    source "$NVM_DIR/nvm.sh"
+    set -u
 
-step "Verificando instalación"
+    corepack enable
 
-node -v
-npm -v
-npx -v
-corepack --version
+    success "NVM configurado en $profile."
 
-echo
+    echo
 
-success "Node.js configurado correctamente."
+    step "Verificando instalación"
 
-finish "Configuración completada."
+    node -v
+    npm -v
+    npx -v
+    corepack --version
+
+    echo
+
+    success "Node.js configurado correctamente."
+
+    finish "Configuración completada."
+}
+
+main

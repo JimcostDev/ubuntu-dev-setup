@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-set -euo pipefail
+set -Eeuo pipefail
 
 # ==========================================================
 # Paths
@@ -41,6 +41,7 @@ verify_python() {
 
 main() {
 
+    require_command apt
     require_sudo
 
     install_python

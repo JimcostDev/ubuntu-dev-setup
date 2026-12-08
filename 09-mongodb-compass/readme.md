@@ -20,8 +20,9 @@ MongoDB Atlas como servicio de base de datos.
 
 ### 01-install.sh
 
-Descarga e instala MongoDB Compass utilizando el paquete `.deb`
-oficial de MongoDB.
+Resuelve automáticamente la última versión estable desde las releases oficiales de `mongodb-js/compass` (cuando `MONGODB_COMPASS_VERSION="latest"` en `user.conf`, o descarga la versión fija configurada), valida la estructura del `.deb` con `dpkg-deb --info` y lo instala con `apt`.
+
+> **Nota sobre integridad:** MongoDB no publica archivos `.sha256` standalone para cada `.deb` de Compass; la integridad se apoya en HTTPS sobre el origen oficial y la validación del paquete `.deb`.
 
 ```bash
 ./01-install.sh

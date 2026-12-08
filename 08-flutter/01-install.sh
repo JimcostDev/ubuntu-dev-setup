@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-set -euo pipefail
+set -Eeuo pipefail
 
 # ==========================================================
 # Paths
@@ -85,6 +85,7 @@ download_sdk() {
 
 main() {
 
+    require_command apt
     require_sudo
 
     install_flutter_dependencies
