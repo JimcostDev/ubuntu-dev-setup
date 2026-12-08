@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-set -euo pipefail
+set -Eeuo pipefail
 
 # ==========================================================
 # Paths
@@ -14,64 +14,83 @@ PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 # ==========================================================
 
 source "$PROJECT_ROOT/lib/utils.sh"
+source "$PROJECT_ROOT/lib/versions.sh"
 
 load_config
-
-# ==========================================================
-# Constants
-# ==========================================================
-
-readonly GO_TARBALL="go${GO_VERSION}.${GO_ARCH}.tar.gz"
-readonly GO_URL="https://go.dev/dl/${GO_TARBALL}"
 
 # ==========================================================
 # Functions
 # ==========================================================
 
-download_go() {
-
-    info "Descargando Go ${GO_VERSION}..."
-
-    curl -L "$GO_URL" -o "/tmp/${GO_TARBALL}"
-}
-
-install_go() {
+install_go_tarball() {
+    local tarball_path="$1"
 
     info "Eliminando instalaciones anteriores..."
-
     sudo rm -rf /usr/local/go
 
-    info "Instalando Go..."
-
-    sudo tar -C /usr/local -xzf "/tmp/${GO_TARBALL}"
-
-    rm "/tmp/${GO_TARBALL}"
+    info "Instalando Go en /usr/local/go..."
+    sudo tar -C /usr/local -xzf "$tarball_path"
 }
 
 verify_installation() {
+    local expected_version="$1"
 
-    if [[ -d /usr/local/go ]]; then
-        success "Go instalado correctamente."
+    if [[ -x /usr/local/go/bin/go ]] && /usr/local/go/bin/go version | grep -qw "go${expected_version}"; then
+        success "Go ${expected_version} instalado correctamente."
     else
-        error "La instalación de Go ha fallado."
+        error "La instalación de Go ${expected_version} ha fallado."
         exit 1
     fi
 }
 
+# ==========================================================
+# Main
+# ==========================================================
+
 main() {
+    require_command curl
+    require_command tar
+    require_command sha256sum
 
     step "Instalando Go"
 
-    if command_exists "go" && go version | grep -q "${GO_VERSION}"; then
-        warning "Go ${GO_VERSION} ya está instalado. Omitiendo."
-        exit 0
+    local requested_version="${GO_VERSION:-latest}"
+    local requested_arch="${GO_ARCH:-auto}"
+
+    info "Resolviendo versión de Go (configurado: ${requested_version}, arquitectura: ${requested_arch})..."
+
+    local release_info
+    release_info="$(resolve_go_release "$requested_version" "$requested_arch")"
+
+    local resolved_version go_tarball go_sha256
+    IFS='|' read -r resolved_version go_tarball go_sha256 <<< "$release_info"
+
+    info "Versión seleccionada: Go ${resolved_version} (${go_tarball})"
+
+    if command_exists go && go version | grep -qw "go${resolved_version}"; then
+        warning "Go ${resolved_version} ya está instalado. Omitiendo."
+        return 0
     fi
 
-    download_go
+    if [[ -x /usr/local/go/bin/go ]] && /usr/local/go/bin/go version | grep -qw "go${resolved_version}"; then
+        warning "Go ${resolved_version} ya está instalado en /usr/local/go. Omitiendo."
+        return 0
+    fi
 
-    install_go
+    require_sudo
 
-    verify_installation
+    local tmp_dir
+    tmp_dir="$(mktemp -d)"
+    trap 'rm -rf "${tmp_dir:-}"' EXIT
+
+    local go_url="https://go.dev/dl/${go_tarball}"
+    local tarball_path="${tmp_dir}/${go_tarball}"
+
+    download_file "$go_url" "$tarball_path"
+    verify_sha256 "$tarball_path" "$go_sha256"
+
+    install_go_tarball "$tarball_path"
+    verify_installation "$resolved_version"
 }
 
 main

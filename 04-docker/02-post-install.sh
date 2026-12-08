@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-set -euo pipefail
+set -Eeuo pipefail
 
 # ==========================================================
 # Paths
@@ -21,63 +21,70 @@ load_config
 # Main
 # ==========================================================
 
-step "Configurando Docker"
+main() {
+    require_sudo
 
-# Crear el grupo docker si no existe
-if ! getent group docker >/dev/null; then
-    info "Creando grupo docker..."
-    sudo groupadd docker
-fi
+    step "Configurando Docker"
 
-# Agregar el usuario al grupo docker
-info "Agregando el usuario '$USER' al grupo docker..."
+    # Crear el grupo docker si no existe
+    if ! getent group docker >/dev/null; then
+        info "Creando grupo docker..."
+        sudo groupadd docker
+    fi
 
-sudo usermod -aG docker "$USER"
+    # Agregar el usuario al grupo docker de forma idempotente
+    if getent group docker | grep -qw "$USER"; then
+        success "El usuario '$USER' ya pertenece al grupo docker."
+    else
+        info "Agregando el usuario '$USER' al grupo docker..."
+        sudo usermod -aG docker "$USER"
 
-# Verificar que el usuario fue agregado correctamente
-if grep -q "^docker:.*\b$USER\b" /etc/group; then
-    success "Usuario agregado correctamente al grupo docker."
-else
-    error "No fue posible agregar el usuario al grupo docker."
-    exit 1
-fi
+        if getent group docker | grep -qw "$USER"; then
+            success "Usuario agregado correctamente al grupo docker."
+        else
+            error "No fue posible agregar el usuario al grupo docker."
+            exit 1
+        fi
+    fi
 
-echo
+    echo
 
-step "Verificando servicio Docker"
-
-# Comprobar si Docker está activo
-if systemctl is-active --quiet docker; then
-    success "El servicio Docker está en ejecución."
-else
-    warning "El servicio Docker no estaba iniciado."
-
-    info "Iniciando servicio Docker..."
-
-    sudo systemctl start docker
+    step "Verificando servicio Docker"
 
     if systemctl is-active --quiet docker; then
-        success "Servicio Docker iniciado correctamente."
+        success "El servicio Docker está en ejecución."
     else
-        error "No fue posible iniciar el servicio Docker."
-        exit 1
+        warning "El servicio Docker no estaba iniciado."
+
+        info "Iniciando servicio Docker..."
+
+        sudo systemctl start docker
+
+        if systemctl is-active --quiet docker; then
+            success "Servicio Docker iniciado correctamente."
+        else
+            error "No fue posible iniciar el servicio Docker."
+            exit 1
+        fi
     fi
-fi
 
-echo
+    echo
 
-warning "Es necesario cerrar sesión y volver a iniciarla para aplicar el grupo 'docker'."
+    warning "Es necesario cerrar sesión y volver a iniciarla para aplicar el grupo 'docker'."
 
-echo
+    echo
 
-step "Próximos pasos"
+    step "Próximos pasos"
 
-info "Después de volver a iniciar sesión ejecuta:"
+    info "Después de volver a iniciar sesión ejecuta:"
 
-echo
-echo "    docker run hello-world"
-echo
+    echo
+    echo "    docker run hello-world"
+    echo
 
-info "Si aparece el mensaje de bienvenida de Docker, la instalación habrá finalizado correctamente."
+    info "Si aparece el mensaje de bienvenida de Docker, la instalación habrá finalizado correctamente."
 
-success "Configuración de Docker completada."
+    success "Configuración de Docker completada."
+}
+
+main

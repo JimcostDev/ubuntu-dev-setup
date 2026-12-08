@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-set -euo pipefail
+set -Eeuo pipefail
 
 # ==========================================================
 # Paths
@@ -18,58 +18,55 @@ source "$PROJECT_ROOT/lib/utils.sh"
 load_config
 
 # ==========================================================
-# Detect shell profile
-# ==========================================================
-
-if [[ "$SHELL" == */zsh ]]; then
-    PROFILE="$HOME/.zshrc"
-else
-    PROFILE="$HOME/.profile"
-fi
-
-# ==========================================================
 # Main
 # ==========================================================
 
-step "Configurando Flutter"
+main() {
+    local profile
+    profile="$(get_shell_profile)"
 
-if ! directory_exists "$FLUTTER_INSTALL_DIR"; then
-    error "Flutter no está instalado."
-    exit 1
-fi
+    step "Configurando Flutter"
 
-append_line_if_missing "" "$PROFILE"
-append_line_if_missing "# Flutter SDK" "$PROFILE"
+    if ! directory_exists "$FLUTTER_INSTALL_DIR"; then
+        error "Flutter no está instalado en $FLUTTER_INSTALL_DIR."
+        exit 1
+    fi
 
-replace_or_append \
-    "export PATH=.*development/flutter.*" \
-    "export PATH=\"$FLUTTER_INSTALL_DIR/bin:\$PATH\"" \
-    "$PROFILE"
+    append_line_if_missing "" "$profile"
+    append_line_if_missing "# Flutter SDK" "$profile"
 
-step "Habilitando Linux Desktop"
+    replace_or_append \
+        "export PATH=.*development/flutter.*" \
+        "export PATH=\"$FLUTTER_INSTALL_DIR/bin:\$PATH\"" \
+        "$profile"
 
-"$FLUTTER_INSTALL_DIR/bin/flutter" config --enable-linux-desktop
+    step "Habilitando Linux Desktop"
 
-step "Verificando instalación"
+    "$FLUTTER_INSTALL_DIR/bin/flutter" config --enable-linux-desktop
 
-"$FLUTTER_INSTALL_DIR/bin/flutter" --version
+    step "Verificando instalación"
 
-echo
+    "$FLUTTER_INSTALL_DIR/bin/flutter" --version
 
-"$FLUTTER_INSTALL_DIR/bin/dart" --version
+    echo
 
-echo
+    "$FLUTTER_INSTALL_DIR/bin/dart" --version
 
-"$FLUTTER_INSTALL_DIR/bin/flutter" doctor
+    echo
 
-echo
+    "$FLUTTER_INSTALL_DIR/bin/flutter" doctor
 
-info "Configuración añadida en:"
-echo "  $PROFILE"
+    echo
 
-echo
+    info "Configuración añadida en:"
+    echo "  $profile"
 
-info "Abre una nueva terminal o ejecuta:"
-echo "  source $PROFILE"
+    echo
 
-finish "Flutter configurado correctamente."
+    info "Abre una nueva terminal o ejecuta:"
+    echo "  source $profile"
+
+    finish "Flutter configurado correctamente."
+}
+
+main

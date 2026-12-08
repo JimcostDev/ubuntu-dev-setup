@@ -33,12 +33,14 @@ Configura las variables de entorno del usuario.
 
 ## Variables necesarias
 
-Agregar en `user.conf`:
+Definidas en `user.conf`:
 
 ```ini
-GO_VERSION="1.26.6"
-GO_ARCH="linux-amd64"
+GO_VERSION="latest" # o una versión estable fija (ej. "1.24.2")
+GO_ARCH="auto"      # o arquitectura explícita (ej. "linux-amd64")
 ```
+
+El instalador consulta `https://go.dev/dl/?mode=json` y verifica el hash SHA-256 oficial antes de extraer el tarball.
 
 ---
 
